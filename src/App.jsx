@@ -20,6 +20,8 @@ import HistoryPage from './pages/HistoryPage';
 // 👇 新增：AI 笔记 / 学习报告
 import AiNotePage from './pages/AiNotePage';
 import ReportPage from './pages/ReportPage';
+// 👇 新增：知识库 RAG 问答助手
+import AgentPage from './pages/AgentPage';
 
 function App() {
   return (
@@ -47,6 +49,8 @@ function App() {
           {/* 👇 新增：AI 笔记 / 学习报告 */}
           <Route path="/ai-note" element={<AiNotePage />} />
           <Route path="/report" element={<ReportPage />} />
+          {/* 👇 新增：知识库 RAG 问答助手 */}
+          <Route path="/agent" element={<AgentPage />} />
         </Route>
       </Route>
     </Routes>
