@@ -182,6 +182,22 @@ function Home() {
             </button>
           </Link>
 
+          <Link to="/graph" style={{ textDecoration: 'none' }}>
+            <button
+              style={{
+                padding: '10px 20px',
+                background: '#0ea5e9',
+                color: '#fff',
+                border: 'none',
+                borderRadius: 8,
+                fontSize: 14,
+                cursor: 'pointer',
+              }}
+            >
+              🕸️ 知识图谱
+            </button>
+          </Link>
+
           <Link to="/ai-breakdown" style={{ textDecoration: 'none' }}>
             <button
               style={{

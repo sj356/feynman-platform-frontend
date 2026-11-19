@@ -1,0 +1,30 @@
+/* src/pages/GraphPage.css */
+.graph-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 8px 4px;
+}
+
+.graph-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0 0 8px;
+}
+
+.graph-subtitle {
+  font-size: 14px;
+  color: #64748b;
+  margin: 0 0 16px;
+}
+
+.graph-hint {
+  font-size: 15px;
+  color: #64748b;
+  padding: 40px 0;
+  text-align: center;
+}
+
+.graph-error {
+  color: #ef4444;
+}
