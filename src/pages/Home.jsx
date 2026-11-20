@@ -198,6 +198,22 @@ function Home() {
             </button>
           </Link>
 
+          <Link to="/3d-world" style={{ textDecoration: 'none' }}>
+            <button
+              style={{
+                padding: '10px 20px',
+                background: '#334155',
+                color: '#fff',
+                border: 'none',
+                borderRadius: 8,
+                fontSize: 14,
+                cursor: 'pointer',
+              }}
+            >
+              🌌 3D 宇宙
+            </button>
+          </Link>
+
           <Link to="/ai-breakdown" style={{ textDecoration: 'none' }}>
             <button
               style={{

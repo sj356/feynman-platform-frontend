@@ -24,6 +24,8 @@ import ReportPage from './pages/ReportPage';
 import AgentPage from './pages/AgentPage';
 // 👇 新增：知识图谱可视化
 import GraphPage from './pages/GraphPage';
+// 👇 新增：Three.js 3D 知识宇宙
+import ThreeJSPage from './pages/ThreeJSPage';
 
 function App() {
   return (
@@ -55,6 +57,8 @@ function App() {
           <Route path="/agent" element={<AgentPage />} />
           {/* 👇 新增：知识图谱可视化 */}
           <Route path="/graph" element={<GraphPage />} />
+          {/* 👇 新增：Three.js 3D 知识宇宙 */}
+          <Route path="/3d-world" element={<ThreeJSPage />} />
         </Route>
       </Route>
     </Routes>
