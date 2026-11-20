@@ -26,6 +26,8 @@ import AgentPage from './pages/AgentPage';
 import GraphPage from './pages/GraphPage';
 // 👇 新增：Three.js 3D 知识宇宙
 import ThreeJSPage from './pages/ThreeJSPage';
+// 👇 新增：d3-force-3d 力导向知识宇宙
+import KnowledgeUniversePage from './pages/KnowledgeUniversePage';
 
 function App() {
   return (
@@ -59,6 +61,8 @@ function App() {
           <Route path="/graph" element={<GraphPage />} />
           {/* 👇 新增：Three.js 3D 知识宇宙 */}
           <Route path="/3d-world" element={<ThreeJSPage />} />
+          {/* 👇 新增：力导向 3D 知识宇宙 */}
+          <Route path="/universe" element={<KnowledgeUniversePage />} />
         </Route>
       </Route>
     </Routes>

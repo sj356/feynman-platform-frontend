@@ -214,6 +214,22 @@ function Home() {
             </button>
           </Link>
 
+          <Link to="/universe" style={{ textDecoration: 'none' }}>
+            <button
+              style={{
+                padding: '10px 20px',
+                background: '#7c3aed',
+                color: '#fff',
+                border: 'none',
+                borderRadius: 8,
+                fontSize: 14,
+                cursor: 'pointer',
+              }}
+            >
+              🌠 力导向宇宙
+            </button>
+          </Link>
+
           <Link to="/ai-breakdown" style={{ textDecoration: 'none' }}>
             <button
               style={{
