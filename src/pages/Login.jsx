@@ -10,6 +10,14 @@ function Login() {
   // 从注册页跳转过来时，读取路由 state 自动回填账号密码
   const location = useLocation();
   const reg = location.state || {};
+  const storedNotice = (() => {
+    try {
+      return window.sessionStorage.getItem('feynman-login-notice');
+    } catch {
+      return null;
+    }
+  })();
+  const loginNotice = reg.notice || storedNotice;
 
   const [form, setForm] = useState({
     username: reg.username || '',
@@ -21,6 +29,11 @@ function Login() {
   const handleSubmit = async () => {
     try {
       const res = await apiClient.post('/users/login', form);
+      try {
+        window.sessionStorage.removeItem('feynman-login-notice');
+      } catch {
+        // 忽略存储异常
+      }
       login(res.data.token);
       navigate('/');
     } catch (err) {
@@ -89,6 +102,24 @@ function Login() {
           <p style={{ color: '#9ca3af', margin: '10px 0 34px', fontSize: 15 }}>
             继续今天的学习与教学
           </p>
+
+          {loginNotice && (
+            <div
+              style={{
+                marginBottom: 18,
+                padding: '10px 12px',
+                border: '1px solid #dbe3ee',
+                borderLeft: '3px solid #10b981',
+                borderRadius: 8,
+                background: '#f8fafc',
+                color: '#334155',
+                fontSize: 12,
+                lineHeight: 1.6,
+              }}
+            >
+              {loginNotice}
+            </div>
+          )}
 
           <label style={{ display: 'block', fontSize: 13, color: '#6b7280', marginBottom: 6 }}>
             用户名

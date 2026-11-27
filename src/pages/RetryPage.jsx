@@ -29,7 +29,8 @@ function RetryPage() {
   const [result, setResult] = useState(null); // { isCorrect, explanation }
   const [grading, setGrading] = useState(false);
   const [summary, setSummary] = useState(null); // { solved, kept }
-  const [solvedIds, setSolvedIds] = useState([]);
+  // solvedIds 只用于累计已解决题目（界面计数走 solvedCount），不必读取数组本身
+  const [, setSolvedIds] = useState([]);
   const [solvedCount, setSolvedCount] = useState(0);
 
   // 切换题目时重置作答状态

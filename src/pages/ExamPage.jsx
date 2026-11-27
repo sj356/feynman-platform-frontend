@@ -1,8 +1,9 @@
 // src/pages/ExamPage.jsx
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import apiClient from '../api/axios';
 import { useReactMediaRecorder } from 'react-media-recorder';
+import './ExamPage.css';
 
 // 随机打乱数组
 function shuffle(arr) {
@@ -23,13 +24,92 @@ const TYPE_LABEL = {
   'short-answer': '简答题',
 };
 
+// 答题草稿的 sessionStorage 键：切页/刷新后可恢复整卷进度
+const EXAM_DRAFT_KEY = 'exam-draft';
+
+// 秒数 → mm:ss
+function fmtDuration(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+// 名称过短的知识点容易是提取噪声（例如 A、B），默认不自动勾选
+function isUsableKp(kp) {
+  return (kp?.title || '').trim().length >= 2;
+}
+
+function toCount(value) {
+  const n = Math.floor(Number(value));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function sanitizeCountInput(raw) {
+  const match = String(raw ?? '').match(/\d{1,3}/);
+  return match ? Math.min(Number(match[0]), 99) : '';
+}
+
+function CountField({ label, value, onChange, onStep, canIncrease, canDecrease }) {
+  return (
+    <div className="exam-count-field">
+      <span className="exam-count-label">{label}</span>
+      <span className="exam-stepper">
+        <button
+          type="button"
+          className="exam-stepper-btn"
+          onClick={() => onStep(-1)}
+          disabled={!canDecrease}
+          aria-label={`减少${label}数量`}
+        >
+          −
+        </button>
+        <input
+          className="exam-count-input"
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          value={value}
+          onChange={(event) => onChange(sanitizeCountInput(event.target.value))}
+          onBlur={() => { if (value === '') onChange(0); }}
+          aria-label={`${label}数量`}
+        />
+        <button
+          type="button"
+          className="exam-stepper-btn"
+          onClick={() => onStep(1)}
+          disabled={!canIncrease}
+          aria-label={`增加${label}数量`}
+        >
+          +
+        </button>
+      </span>
+    </div>
+  );
+}
+
+function ExamBreadcrumb() {
+  return (
+    <nav className="exam-breadcrumb" aria-label="页面位置">
+      <Link to="/">首页</Link>
+      <span aria-hidden="true">/</span>
+      <span className="exam-breadcrumb-current" aria-current="page">综合测评</span>
+    </nav>
+  );
+}
+
 function ExamPage() {
   const navigate = useNavigate();
 
   // 知识点列表
   const [kps, setKps] = useState([]);
-  // 已勾选要测评的知识点 ID（默认全选）
+  // 已勾选要测评的知识点 ID（默认勾选名称正常的知识点）
   const [selectedKpIds, setSelectedKpIds] = useState([]);
+  const [kpQuery, setKpQuery] = useState('');
+  const [onlySelected, setOnlySelected] = useState(false);
+  const [includeShortTitles, setIncludeShortTitles] = useState(false);
+  const [kpsLoading, setKpsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [reloadToken, setReloadToken] = useState(0);
   // 阶段：setup 配置 → generating 生成中 → answering 答题中 → result 结果总览
   const [phase, setPhase] = useState('setup');
 
@@ -56,20 +136,87 @@ function ExamPage() {
   const [genProgress, setGenProgress] = useState(0);
   const [error, setError] = useState('');
 
-  // 1. 拉取全部知识点
+  // 计时：startAt 为开卷时间戳（随草稿一起持久化，刷新后用时连续）
+  const [startAt, setStartAt] = useState(null);
+  const [elapsedSec, setElapsedSec] = useState(0);
+
+  // 0. 恢复草稿：上次答到一半切页/刷新，回来接着答
   useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(EXAM_DRAFT_KEY);
+      if (!raw) return;
+      const draft = JSON.parse(raw);
+      if (!Array.isArray(draft.questions) || draft.questions.length === 0) return;
+      setQuestions(draft.questions);
+      setAnswers(draft.answers || []);
+      setCurrentIndex(draft.currentIndex || 0);
+      setSelectedOption(draft.selectedOption || '');
+      setSelectedMulti(draft.selectedMulti || []);
+      setShortAnswer(draft.shortAnswer || '');
+      setStartAt(draft.startAt || Date.now());
+      setPhase('answering');
+    } catch (e) {
+      console.error('恢复测评草稿失败', e);
+      sessionStorage.removeItem(EXAM_DRAFT_KEY);
+    }
+  }, []);
+
+  // 计时器：只在答题阶段走秒
+  useEffect(() => {
+    if (phase !== 'answering' || !startAt) return;
+    setElapsedSec(Math.floor((Date.now() - startAt) / 1000));
+    const timer = setInterval(() => {
+      setElapsedSec(Math.floor((Date.now() - startAt) / 1000));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [phase, startAt]);
+
+  // 草稿落盘：题目、已答内容、当前编辑中的作答、开卷时间，任何一项变化就保存
+  useEffect(() => {
+    if (phase !== 'answering') return;
+    try {
+      sessionStorage.setItem(
+        EXAM_DRAFT_KEY,
+        JSON.stringify({
+          questions,
+          answers,
+          currentIndex,
+          selectedOption,
+          selectedMulti,
+          shortAnswer,
+          startAt,
+        })
+      );
+    } catch (e) {
+      console.error('保存测评草稿失败', e);
+    }
+  }, [phase, questions, answers, currentIndex, selectedOption, selectedMulti, shortAnswer, startAt]);
+
+  // 1. 拉取全部知识点（失败时可在页面内重试）
+  useEffect(() => {
+    let cancelled = false;
+
     const fetchKps = async () => {
+      setKpsLoading(true);
+      setLoadError('');
       try {
         const res = await apiClient.get('/knowledge-points');
-        setKps(res.data);
-        setSelectedKpIds(res.data.map((k) => k._id));
+        if (cancelled) return;
+        const list = (res.data || []).filter((kp) => (kp?.title || '').trim());
+        setKps(list);
+        setSelectedKpIds(list.filter(isUsableKp).map((k) => k._id));
       } catch (err) {
+        if (cancelled) return;
         console.error('获取知识点失败', err);
-        setError('获取知识点失败，请确认后端已启动且已登录');
+        setLoadError('获取知识点失败，请确认后端已启动且已登录。');
+      } finally {
+        if (!cancelled) setKpsLoading(false);
       }
     };
+
     fetchKps();
-  }, []);
+    return () => { cancelled = true; };
+  }, [reloadToken]);
 
   // 2. 语音输入：停止录音 → 上传转写 → 追加到简答框
   const uploadAudio = async (blobUrl) => {
@@ -133,27 +280,28 @@ function ExamPage() {
 
   // 3. 组卷：按各题型数量拼类型 → 抽知识点 → 逐题 AI 出题
   const buildExam = async () => {
+    setError('');
     if (kps.length === 0) {
-      alert('你还没有知识点，请先新建知识点再测评');
+      setError('你还没有知识点，请先新建知识点再测评。');
       return;
     }
-    const nSingle = Number(countSingle) || 0;
-    const nMultiple = Number(countMultiple) || 0;
-    const nTf = Number(countTf) || 0;
-    const nShort = Number(countShort) || 0;
+    const nSingle = toCount(countSingle);
+    const nMultiple = toCount(countMultiple);
+    const nTf = toCount(countTf);
+    const nShort = toCount(countShort);
     const total = nSingle + nMultiple + nTf + nShort;
 
     if (total < 1) {
-      alert('请至少为一种题型填写大于 0 的数量');
+      setError('请至少为一种题型填写大于 0 的数量。');
       return;
     }
     const chosenKps = kps.filter((kp) => selectedKpIds.includes(kp._id));
     if (chosenKps.length === 0) {
-      alert('请至少勾选一个要测评的知识点');
+      setError('请至少勾选一个要测评的知识点。');
       return;
     }
     if (total > chosenKps.length) {
-      alert(`总题量（${total}）不能超过已选知识点数量（${chosenKps.length}）`);
+      setError(`总题量（${total}）不能超过已选知识点数量（${chosenKps.length}），请减少题量或增加知识点。`);
       return;
     }
 
@@ -192,6 +340,9 @@ function ExamPage() {
       setShortAnswer('');
       // 初始化每题空作答
       setAnswers(list.map(() => ({ selectedOption: '', selectedMulti: [], shortAnswer: '' })));
+      // 开卷计时
+      setStartAt(Date.now());
+      setElapsedSec(0);
       setPhase('answering');
     } catch (err) {
       console.error('组卷失败', err);
@@ -234,7 +385,7 @@ function ExamPage() {
       else if (item.type === 'short-answer' && !a.shortAnswer.trim()) missing = true;
 
       if (missing) {
-        alert(`第 ${i + 1} 题还未作答，请先完成`);
+        setError(`第 ${i + 1} 题还未作答，请先完成。`);
         // 跳到未作答的题并恢复其作答
         setCurrentIndex(i);
         setSelectedOption(a.selectedOption);
@@ -346,6 +497,8 @@ function ExamPage() {
       await syncReviewStatus(newResults);
       setResults(newResults);
       setPhase('result');
+      // 交卷成功：清掉草稿，计时定格在交卷时刻
+      sessionStorage.removeItem(EXAM_DRAFT_KEY);
     } catch (err) {
       console.error('提交评分失败', err);
       setError('提交失败：' + (err.response?.data?.msg || err.message));
@@ -364,169 +517,241 @@ function ExamPage() {
     setSelectedMulti([]);
     setShortAnswer('');
     setError('');
-  };
-
-  const btnBase = {
-    padding: '8px 18px',
-    border: 'none',
-    borderRadius: 8,
-    fontSize: 14,
-    cursor: 'pointer',
+    setStartAt(null);
+    setElapsedSec(0);
+    sessionStorage.removeItem(EXAM_DRAFT_KEY);
   };
 
   const totalCount =
-    (Number(countSingle) || 0) +
-    (Number(countMultiple) || 0) +
-    (Number(countTf) || 0) +
-    (Number(countShort) || 0);
+    toCount(countSingle) +
+    toCount(countMultiple) +
+    toCount(countTf) +
+    toCount(countShort);
 
   // ---------- 阶段一：配置 ----------
   if (phase === 'setup') {
-    const countInputStyle = {
-      width: 90,
-      padding: '8px 12px',
-      borderRadius: 8,
-      border: '1px solid #e5e7eb',
-      fontSize: 15,
+    const validKps = kps.filter(isUsableKp);
+    const shortKps = kps.filter((kp) => !isUsableKp(kp));
+    const selectableKps = includeShortTitles ? kps : validKps;
+    const normalizedQuery = kpQuery.trim().toLowerCase();
+    const filteredKps = selectableKps.filter((kp) => {
+      if (onlySelected && !selectedKpIds.includes(kp._id)) return false;
+      if (!normalizedQuery) return true;
+      return `${kp.title || ''} ${kp.content || ''}`.toLowerCase().includes(normalizedQuery);
+    });
+    const chosenKps = kps.filter((kp) => selectedKpIds.includes(kp._id));
+    const maxTotal = chosenKps.length;
+    const overLimit = totalCount > maxTotal;
+    const allVisibleSelected = filteredKps.length > 0
+      && filteredKps.every((kp) => selectedKpIds.includes(kp._id));
+    const canBuild = !kpsLoading
+      && !loadError
+      && kps.length > 0
+      && chosenKps.length > 0
+      && totalCount > 0
+      && !overLimit;
+
+    const validationNotice = chosenKps.length === 0
+      ? '请至少勾选一个测评知识点。'
+      : totalCount < 1
+        ? '请至少设置 1 道题。'
+        : overLimit
+          ? `当前共 ${totalCount} 题，超过已选知识点数量（${maxTotal}）。请减少题量或增加知识点。`
+          : '';
+
+    const toggleKp = (id) => {
+      setSelectedKpIds((prev) => (
+        prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      ));
     };
 
     return (
-      <div style={{ maxWidth: 860, margin: '0 auto', padding: '24px 0' }}>
-        <h1 style={{ fontSize: 26, color: '#1f2937', margin: '0 0 6px' }}>📋 综合测评</h1>
-        <p style={{ color: '#6b7280', margin: '0 0 24px' }}>
+      <div className="exam-page">
+        <ExamBreadcrumb />
+        <h1 className="exam-title">📋 综合测评</h1>
+        <p className="exam-subtitle">
           自由选择题型、数量与测评知识点，从中随机抽题组卷
         </p>
 
-        <div style={{ background: '#fff', borderRadius: 12, padding: 24, boxShadow: '0 2px 10px rgba(0,0,0,0.06)' }}>
-          {/* 各题型数量 */}
-          <p style={{ margin: '0 0 12px', fontSize: 14, color: '#374151' }}>选择题型与数量：</p>
-          <div style={{ display: 'flex', gap: 24, marginBottom: 20, flexWrap: 'wrap' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14 }}>
-              单项选择
-              <input
-                type="number"
-                min={0}
-                max={selectedKpIds.length || 1}
-                value={countSingle}
-                onChange={(e) => setCountSingle(e.target.value)}
-                style={countInputStyle}
-              />
-            </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14 }}>
-              多项选择
-              <input
-                type="number"
-                min={0}
-                max={selectedKpIds.length || 1}
-                value={countMultiple}
-                onChange={(e) => setCountMultiple(e.target.value)}
-                style={countInputStyle}
-              />
-            </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14 }}>
-              判断对错
-              <input
-                type="number"
-                min={0}
-                max={selectedKpIds.length || 1}
-                value={countTf}
-                onChange={(e) => setCountTf(e.target.value)}
-                style={countInputStyle}
-              />
-            </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14 }}>
-              简答题
-              <input
-                type="number"
-                min={0}
-                max={selectedKpIds.length || 1}
-                value={countShort}
-                onChange={(e) => setCountShort(e.target.value)}
-                style={countInputStyle}
-              />
-            </label>
-          </div>
-
-          <p style={{ margin: '0 0 8px', fontSize: 14, color: '#374151' }}>选择难度：</p>
-          <div style={{ display: 'flex', gap: 10, marginBottom: 20 }}>
-            {['基础', '中等', '困难'].map((lv) => (
+        <div className="exam-card">
+          {kpsLoading ? (
+            <div className="exam-loading" role="status">正在加载知识点...</div>
+          ) : loadError ? (
+            <div className="exam-empty-state">
+              <p className="exam-inline-error" role="alert">{loadError}</p>
               <button
-                key={lv}
-                onClick={() => setDifficulty(lv)}
-                style={{
-                  ...btnBase,
-                  background: difficulty === lv ? '#7c3aed' : '#e5e7eb',
-                  color: difficulty === lv ? '#fff' : '#374151',
-                }}
+                type="button"
+                className="exam-button exam-button-secondary"
+                style={{ marginTop: 12 }}
+                onClick={() => setReloadToken((value) => value + 1)}
               >
-                {lv}
+                重新加载
               </button>
-            ))}
-          </div>
-
-          {/* 选择测评知识点 */}
-          <p style={{ margin: '0 0 12px', fontSize: 14, color: '#374151' }}>选择测评知识点：</p>
-          <div style={{ display: 'flex', gap: 10, marginBottom: 12 }}>
-            <button
-              type="button"
-              onClick={() => setSelectedKpIds(kps.map((k) => k._id))}
-              style={{ ...btnBase, background: '#e5e7eb', color: '#374151' }}
-            >
-              全选
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedKpIds([])}
-              style={{ ...btnBase, background: '#e5e7eb', color: '#374151' }}
-            >
-              清空
-            </button>
-          </div>
-          <div style={{ maxHeight: 220, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20, padding: '4px 2px' }}>
-            {kps.map((kp) => (
-              <label
-                key={kp._id}
-                style={{
-                  display: 'flex',
-                  gap: 10,
-                  alignItems: 'center',
-                  background: '#fafafa',
-                  padding: '10px 12px',
-                  borderRadius: 8,
-                  cursor: 'pointer',
-                  fontSize: 14,
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={selectedKpIds.includes(kp._id)}
-                  onChange={() => {
-                    setSelectedKpIds((prev) =>
-                      prev.includes(kp._id)
-                        ? prev.filter((id) => id !== kp._id)
-                        : [...prev, kp._id]
-                    );
-                  }}
+            </div>
+          ) : kps.length === 0 ? (
+            <div className="exam-empty-state">
+              <p>你还没有可用于测评的知识点。</p>
+              <Link to="/kp/new">先去新建一个知识点</Link>
+            </div>
+          ) : (
+            <>
+              {/* 各题型数量 */}
+              <div className="exam-section-head">
+                <p className="exam-section-label">选择题型与数量：</p>
+                <span className="exam-section-meta">最多 {maxTotal} 题</span>
+              </div>
+              <div className="exam-count-grid">
+                <CountField
+                  label="单项选择"
+                  value={countSingle}
+                  onChange={setCountSingle}
+                  onStep={(delta) => setCountSingle((value) => Math.max(0, toCount(value) + delta))}
+                  canIncrease={totalCount < maxTotal}
+                  canDecrease={toCount(countSingle) > 0}
                 />
-                <span>{kp.title}</span>
-              </label>
-            ))}
-          </div>
+                <CountField
+                  label="多项选择"
+                  value={countMultiple}
+                  onChange={setCountMultiple}
+                  onStep={(delta) => setCountMultiple((value) => Math.max(0, toCount(value) + delta))}
+                  canIncrease={totalCount < maxTotal}
+                  canDecrease={toCount(countMultiple) > 0}
+                />
+                <CountField
+                  label="判断对错"
+                  value={countTf}
+                  onChange={setCountTf}
+                  onStep={(delta) => setCountTf((value) => Math.max(0, toCount(value) + delta))}
+                  canIncrease={totalCount < maxTotal}
+                  canDecrease={toCount(countTf) > 0}
+                />
+                <CountField
+                  label="简答题"
+                  value={countShort}
+                  onChange={setCountShort}
+                  onStep={(delta) => setCountShort((value) => Math.max(0, toCount(value) + delta))}
+                  canIncrease={totalCount < maxTotal}
+                  canDecrease={toCount(countShort) > 0}
+                />
+              </div>
 
-          <p style={{ fontSize: 13, color: '#9ca3af', margin: '0 0 16px' }}>
-            本次共 {totalCount} 题 ｜ 已选 {selectedKpIds.length} / {kps.length} 个知识点
-          </p>
+              <p className="exam-section-label">选择难度：</p>
+              <div className="exam-level-row">
+                {['基础', '中等', '困难'].map((lv) => (
+                  <button
+                    key={lv}
+                    type="button"
+                    className={`exam-level-btn${difficulty === lv ? ' is-active' : ''}`}
+                    aria-pressed={difficulty === lv}
+                    onClick={() => setDifficulty(lv)}
+                  >
+                    {lv}
+                  </button>
+                ))}
+              </div>
 
-          {error && <p style={{ color: '#ef4444' }}>{error}</p>}
+              {/* 选择测评知识点 */}
+              <p className="exam-section-label">选择测评知识点：</p>
+              <div className="exam-kp-toolbar">
+                <div className="exam-search-wrap">
+                  <input
+                    className="exam-search-input"
+                    type="search"
+                    value={kpQuery}
+                    onChange={(event) => setKpQuery(event.target.value)}
+                    placeholder="搜索知识点标题或内容"
+                    aria-label="搜索知识点"
+                  />
+                </div>
+                <button
+                  type="button"
+                  className={`exam-toolbar-btn${onlySelected ? ' is-active' : ''}`}
+                  aria-pressed={onlySelected}
+                  onClick={() => setOnlySelected((value) => !value)}
+                >
+                  只看已选
+                </button>
+                <button
+                  type="button"
+                  className="exam-toolbar-btn"
+                  disabled={filteredKps.length === 0 || allVisibleSelected}
+                  onClick={() => {
+                    setSelectedKpIds((prev) => {
+                      const next = new Set(prev);
+                      filteredKps.forEach((kp) => next.add(kp._id));
+                      return Array.from(next);
+                    });
+                  }}
+                >
+                  全选
+                </button>
+                <button
+                  type="button"
+                  className="exam-toolbar-btn"
+                  disabled={selectedKpIds.length === 0}
+                  onClick={() => setSelectedKpIds([])}
+                >
+                  清空
+                </button>
+              </div>
 
-          <div>
-            <button
-              onClick={buildExam}
-              style={{ ...btnBase, background: '#2563eb', color: '#fff', padding: '10px 24px' }}
-            >
-              开始组卷
-            </button>
-          </div>
+              {shortKps.length > 0 && (
+                <p className="exam-kp-note">
+                  {includeShortTitles
+                    ? `已显示 ${shortKps.length} 个名称过短的知识点。`
+                    : `已默认隐藏 ${shortKps.length} 个名称过短的知识点，避免误选（如「${shortKps[0].title}」）。`}
+                  <button type="button" onClick={() => setIncludeShortTitles((value) => !value)}>
+                    {includeShortTitles ? '隐藏它们' : '仍要显示'}
+                  </button>
+                </p>
+              )}
+
+              <div className="exam-kp-list">
+                {filteredKps.length === 0 ? (
+                  <p className="exam-kp-empty">没有匹配的知识点</p>
+                ) : filteredKps.map((kp) => {
+                  const selected = selectedKpIds.includes(kp._id);
+                  const shortName = !isUsableKp(kp);
+                  return (
+                    <label
+                      key={kp._id}
+                      className={`exam-kp-option${selected ? ' is-selected' : ''}`}
+                    >
+                      <input
+                        className="exam-kp-check"
+                        type="checkbox"
+                        checked={selected}
+                        onChange={() => toggleKp(kp._id)}
+                      />
+                      <span className="exam-kp-name" title={kp.title}>{kp.title}</span>
+                      {shortName && <span className="exam-kp-badge">名称过短</span>}
+                    </label>
+                  );
+                })}
+              </div>
+
+              <div className="exam-summary-row">
+                <span>已选 <strong>{selectedKpIds.length}</strong> / {kps.length} 个知识点</span>
+              </div>
+
+              {error && <p className="exam-inline-error" role="alert">{error}</p>}
+              {validationNotice && <p className="exam-inline-error" role="alert">{validationNotice}</p>}
+
+              <div className="exam-setup-footer">
+                <div className="exam-total">
+                  当前共 <strong>{totalCount}</strong> 题 · 最多 <strong>{maxTotal}</strong> 题
+                </div>
+                <button
+                  type="button"
+                  className="exam-button exam-button-primary"
+                  disabled={!canBuild}
+                  onClick={buildExam}
+                >
+                  开始组卷
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </div>
     );
@@ -534,11 +759,18 @@ function ExamPage() {
 
   // ---------- 阶段二：生成中 ----------
   if (phase === 'generating') {
+    const progressPercent = totalCount > 0
+      ? Math.min(100, Math.round((genProgress / totalCount) * 100))
+      : 0;
     return (
-      <div style={{ maxWidth: 860, margin: '0 auto', padding: '24px 0' }}>
-        <div style={{ background: '#fff', borderRadius: 12, padding: 40, textAlign: 'center', boxShadow: '0 2px 10px rgba(0,0,0,0.06)' }}>
-          <p style={{ fontSize: 18, color: '#7c3aed' }}>AI 正在组卷中...</p>
-          <p style={{ color: '#6b7280' }}>第 {genProgress} / {questions.length || totalCount} 题</p>
+      <div className="exam-page">
+        <ExamBreadcrumb />
+        <div className="exam-card exam-generating-card" role="status" aria-live="polite">
+          <p className="exam-generating-title">AI 正在组卷中...</p>
+          <p className="exam-generating-note">第 {genProgress} / {totalCount} 题</p>
+          <div className="exam-progress" aria-hidden="true">
+            <div className="exam-progress-bar" style={{ width: `${progressPercent}%` }} />
+          </div>
         </div>
       </div>
     );
@@ -554,132 +786,118 @@ function ExamPage() {
     const isLast = currentIndex + 1 === questions.length;
 
     return (
-      <div style={{ maxWidth: 860, margin: '0 auto', padding: '24px 0' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <h1 style={{ fontSize: 22, color: '#1f2937', margin: 0 }}>📋 综合测评</h1>
-          <span style={{ color: '#6b7280', fontSize: 14 }}>第 {currentIndex + 1} / {questions.length} 题</span>
+      <div className="exam-page">
+        <ExamBreadcrumb />
+        <div className="exam-answer-header">
+          <h1 className="exam-answer-title">📋 综合测评</h1>
+          <span className="exam-timer">
+            ⏱ 已用时 {fmtDuration(elapsedSec)} ｜ 第 {currentIndex + 1} / {questions.length} 题
+          </span>
         </div>
 
-        <div style={{ background: '#fff', borderRadius: 12, padding: 24, boxShadow: '0 2px 10px rgba(0,0,0,0.06)' }}>
-          <p style={{ fontSize: 13, color: '#9ca3af', margin: '0 0 12px' }}>
+        <div className="exam-card">
+          <p className="exam-source">
             来源知识点：{current.kp.title} ｜ 题型：{TYPE_LABEL[current.type]}
           </p>
 
           <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}>
-            <h3 style={{ fontSize: 17, color: '#1f2937', margin: '0 0 16px' }}>{current.question.question}</h3>
+            <h3 className="exam-question">{current.question.question}</h3>
 
             {/* 判断对错 */}
             {isTf ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div className="exam-option-list">
                 {[
                   { v: 'true', label: '✅ 正确' },
                   { v: 'false', label: '❌ 错误' },
-                ].map((o) => (
-                  <label
-                    key={o.v}
-                    style={{
-                      display: 'flex',
-                      gap: 10,
-                      alignItems: 'center',
-                      background: '#fafafa',
-                      padding: '12px 14px',
-                      borderRadius: 8,
-                      cursor: 'pointer',
-                      fontSize: 15,
-                    }}
-                  >
-                    <input
-                      type="radio"
-                      name="tf"
-                      value={o.v}
-                      checked={selectedOption === o.v}
-                      onChange={(e) => setSelectedOption(e.target.value)}
-                    />
-                    <span>{o.label}</span>
-                  </label>
-                ))}
+                ].map((o) => {
+                  const selected = selectedOption === o.v;
+                  return (
+                    <label
+                      key={o.v}
+                      className={`exam-option${selected ? ' is-selected' : ''}`}
+                    >
+                      <input
+                        type="radio"
+                        name="tf"
+                        value={o.v}
+                        checked={selected}
+                        onChange={(e) => {
+                          setSelectedOption(e.target.value);
+                          setError('');
+                        }}
+                      />
+                      <span>{o.label}</span>
+                    </label>
+                  );
+                })}
               </div>
             ) : !isShort ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                {Object.entries(current.question.options || {}).map(([key, value]) => (
-                  <label
-                    key={key}
-                    style={{
-                      display: 'flex',
-                      gap: 10,
-                      alignItems: 'center',
-                      background: '#fafafa',
-                      padding: '12px 14px',
-                      borderRadius: 8,
-                      cursor: 'pointer',
-                      fontSize: 15,
-                    }}
-                  >
-                    <input
-                      type={isMulti ? 'checkbox' : 'radio'}
-                      name="option"
-                      value={key}
-                      checked={isMulti ? selectedMulti.includes(key) : selectedOption === key}
-                      onChange={() => {
-                        if (isMulti) toggleMulti(key);
-                        else setSelectedOption(key);
-                      }}
-                    />
-                    <span><strong>{key}.</strong> {value}</span>
-                  </label>
-                ))}
+              <div className="exam-option-list">
+                {Object.entries(current.question.options || {}).map(([key, value]) => {
+                  const selected = isMulti ? selectedMulti.includes(key) : selectedOption === key;
+                  return (
+                    <label
+                      key={key}
+                      className={`exam-option${selected ? ' is-selected' : ''}`}
+                    >
+                      <input
+                        type={isMulti ? 'checkbox' : 'radio'}
+                        name="option"
+                        value={key}
+                        checked={selected}
+                        onChange={() => {
+                          if (isMulti) toggleMulti(key);
+                          else setSelectedOption(key);
+                          setError('');
+                        }}
+                      />
+                      <span><strong>{key}.</strong> {value}</span>
+                    </label>
+                  );
+                })}
                 {isMulti && (
-                  <p style={{ fontSize: 13, color: '#9ca3af', margin: '4px 0 0' }}>（本题为多选题，可勾选多个选项）</p>
+                  <p className="exam-hint">（本题为多选题，可勾选多个选项）</p>
                 )}
               </div>
             ) : (
               <div>
                 {/* 语音输入工具条 */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                <div className="exam-audio-row">
                   <button
                     type="button"
                     onClick={isRecording ? stopRecording : startRecording}
                     disabled={isTranscribing}
-                    style={{
-                      ...btnBase,
-                      background: isRecording ? '#ef4444' : '#2563eb',
-                      color: '#fff',
-                    }}
+                    className={`exam-button ${isRecording ? 'exam-button-danger' : 'exam-button-primary'}`}
                   >
                     {isRecording ? '⏹ 停止录音' : '🎤 语音输入'}
                   </button>
-                  <span style={{ fontSize: 13, color: '#6b7280' }}>
+                  <span className="exam-audio-status">
                     {isRecording ? '● 正在录音，说完点停止...' : isTranscribing ? '语音转写中...' : '可录音口述，文字自动填入下方框'}
                   </span>
                 </div>
                 <textarea
+                  className="exam-textarea"
                   value={shortAnswer}
-                  onChange={(e) => setShortAnswer(e.target.value)}
+                  onChange={(e) => {
+                    setShortAnswer(e.target.value);
+                    setError('');
+                  }}
                   placeholder="用你自己的话写下回答..."
                   rows={6}
-                  style={{
-                    width: '100%',
-                    padding: 12,
-                    borderRadius: 8,
-                    border: '1px solid #e5e7eb',
-                    fontSize: 15,
-                    lineHeight: 1.7,
-                    resize: 'vertical',
-                  }}
                 />
               </div>
             )}
 
-            {error && <p style={{ color: '#ef4444', marginTop: 12 }}>{error}</p>}
+            {error && <p className="exam-inline-error" role="alert">{error}</p>}
 
             {/* 底部导航：上一题 / 下一题（或提交） */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 16, gap: 10 }}>
+            <div className="exam-answer-actions">
               <div>
                 {currentIndex > 0 && (
                   <button
                     type="button"
                     onClick={() => goTo(currentIndex - 1)}
-                    style={{ ...btnBase, background: '#e5e7eb', color: '#374151' }}
+                    className="exam-button exam-button-secondary"
                   >
                     上一题
                   </button>
@@ -690,7 +908,7 @@ function ExamPage() {
                   <button
                     type="button"
                     onClick={() => goTo(currentIndex + 1)}
-                    style={{ ...btnBase, background: '#10b981', color: '#fff' }}
+                    className="exam-button exam-button-success"
                   >
                     下一题
                   </button>
@@ -698,11 +916,7 @@ function ExamPage() {
                   <button
                     type="submit"
                     disabled={isGrading}
-                    style={{
-                      ...btnBase,
-                      background: isGrading ? '#d1d5db' : '#10b981',
-                      color: '#fff',
-                    }}
+                    className="exam-button exam-button-success"
                   >
                     {isGrading ? 'AI 批阅中...' : '提交并查看结果'}
                   </button>
@@ -718,47 +932,42 @@ function ExamPage() {
   // ---------- 阶段四：结果总览 ----------
   const correctCount = results.filter((r) => r.isCorrect).length;
   return (
-    <div style={{ maxWidth: 860, margin: '0 auto', padding: '24px 0' }}>
-      <h1 style={{ fontSize: 26, color: '#1f2937', margin: '0 0 6px' }}>📊 测评结果</h1>
-      <p style={{ color: '#6b7280', margin: '0 0 24px' }}>
-        答对 <strong style={{ color: '#10b981' }}>{correctCount}</strong> / {results.length} 题
+    <div className="exam-page">
+      <ExamBreadcrumb />
+      <h1 className="exam-title">📊 测评结果</h1>
+      <p className="exam-result-summary">
+        答对 <strong>{correctCount}</strong> / {results.length} 题
+        ｜ 用时 {fmtDuration(elapsedSec)}
       </p>
 
       {results.map((r, i) => (
         <div
           key={i}
-          style={{
-            background: '#fff',
-            borderRadius: 12,
-            padding: 20,
-            marginBottom: 16,
-            boxShadow: '0 2px 10px rgba(0,0,0,0.06)',
-            borderLeft: `4px solid ${r.isCorrect ? '#10b981' : '#ef4444'}`,
-          }}
+          className={`exam-result-card ${r.isCorrect ? 'is-correct' : 'is-wrong'}`}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <strong style={{ fontSize: 15, color: '#1f2937' }}>
+          <div className="exam-result-head">
+            <strong className="exam-result-title">
               第 {i + 1} 题（{TYPE_LABEL[r.type]} · {r.kpTitle}）
             </strong>
-            <span style={{ color: r.isCorrect ? '#10b981' : '#ef4444', fontWeight: 600 }}>
+            <span className={`exam-result-status ${r.isCorrect ? 'is-correct' : 'is-wrong'}`}>
               {r.isCorrect ? '✅ 正确' : '❌ 错误'}
             </span>
           </div>
-          <p style={{ margin: '10px 0 6px', fontSize: 14 }}>{r.questionText}</p>
-          <p style={{ margin: '0 0 6px', fontSize: 14, color: '#374151' }}>
+          <p className="exam-result-question">{r.questionText}</p>
+          <p className="exam-result-answer">
             <strong>你的回答：</strong>{r.userAnswer}
           </p>
-          <p style={{ margin: 0, fontSize: 14, color: '#6b7280' }}>
+          <p className="exam-result-explanation">
             <strong>解析：</strong>{r.explanation}
           </p>
         </div>
       ))}
 
-      <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
-        <button onClick={restart} style={{ ...btnBase, background: '#7c3aed', color: '#fff' }}>
+      <div className="exam-result-actions">
+        <button type="button" onClick={restart} className="exam-button exam-button-primary">
           再测一次
         </button>
-        <button onClick={() => navigate('/')} style={{ ...btnBase, background: '#e5e7eb', color: '#374151' }}>
+        <button type="button" onClick={() => navigate('/')} className="exam-button exam-button-secondary">
           返回主页
         </button>
       </div>

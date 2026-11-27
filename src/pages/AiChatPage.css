@@ -1,0 +1,597 @@
+/* src/pages/AiChatPage.css */
+.tutor-page {
+  position: relative;
+  isolation: isolate;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px 0;
+}
+
+.tutor-page::before {
+  content: '';
+  position: absolute;
+  inset: -16px -48px;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(560px 260px at 8% 0%, rgba(99, 102, 241, 0.07), transparent 70%),
+    radial-gradient(520px 240px at 92% 8%, rgba(56, 189, 248, 0.06), transparent 72%),
+    radial-gradient(rgba(100, 116, 139, 0.10) 1px, transparent 1px);
+  background-size: auto, auto, 24px 24px;
+}
+
+.tutor-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.tutor-hero-icon {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 23px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #e0e7ff, #dbeafe);
+  border: 1px solid #c7d2fe;
+  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.16);
+}
+
+.tutor-title {
+  font-size: 26px;
+  color: #1f2937;
+  margin: 0 0 4px;
+  letter-spacing: 0.2px;
+}
+
+.tutor-subtitle {
+  margin: 0;
+  color: #6b7280;
+}
+
+/* 主卡片 */
+.tutor-card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 22px;
+  border: 1px solid rgba(99, 102, 241, 0.08);
+  box-shadow: 0 10px 32px rgba(15, 23, 42, 0.07);
+}
+
+/* 选择器 */
+.tutor-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tutor-picker-label {
+  font-size: 14px;
+  color: #374151;
+  flex: none;
+}
+
+.tutor-combo {
+  position: relative;
+  flex: 1;
+  min-width: 220px;
+  max-width: 560px;
+}
+
+.tutor-combo-input {
+  width: 100%;
+  padding: 9px 58px 9px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 9px;
+  font-size: 14px;
+  font-family: inherit;
+  background: #fff;
+}
+
+.tutor-combo-input:focus {
+  outline: none;
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+}
+
+.tutor-combo-input:disabled {
+  background: #f9fafb;
+  cursor: not-allowed;
+}
+
+.tutor-combo-caret {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9ca3af;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.tutor-combo-clear {
+  position: absolute;
+  right: 30px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 50%;
+  background: #eef2ff;
+  color: #6366f1;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tutor-combo-clear:hover {
+  background: #e0e7ff;
+}
+
+.tutor-combo-list {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14);
+  max-height: 330px;
+  overflow-y: auto;
+}
+
+.tutor-combo-empty {
+  padding: 10px;
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.tutor-combo-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 9px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tutor-combo-item:hover,
+.tutor-combo-item.active {
+  background: #f5f3ff;
+}
+
+.tutor-combo-text {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.tutor-combo-text strong {
+  font-size: 13px;
+  color: #1f2937;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tutor-combo-text small {
+  font-size: 11px;
+  color: #9ca3af;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 状态点 / 状态标签 */
+.tutor-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.tutor-dot.mastered,
+.tutor-status.mastered {
+  background: #10b981;
+}
+
+.tutor-dot.learning,
+.tutor-status.learning {
+  background: #2563eb;
+}
+
+.tutor-dot.review,
+.tutor-status.review {
+  background: #f59e0b;
+}
+
+.tutor-dot.not-started,
+.tutor-status.not-started {
+  background: #94a3b8;
+}
+
+.tutor-status {
+  flex: none;
+  font-size: 11px;
+  line-height: 1;
+  color: #fff;
+  padding: 4px 8px;
+  border-radius: 999px;
+}
+
+.tutor-status.none {
+  background: #e5e7eb;
+  color: #6b7280;
+}
+
+/* 当前知识点信息条 */
+.tutor-kp-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #fafaff, #f7fbff);
+  border: 1px solid #e9e8ff;
+}
+
+.tutor-kp-text {
+  min-width: 0;
+}
+
+.tutor-kp-text strong {
+  font-size: 14px;
+  color: #1f2937;
+}
+
+.tutor-kp-text p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #9ca3af;
+}
+
+/* 错误条 */
+.tutor-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.tutor-error button {
+  flex: none;
+  border: 1px solid #fca5a5;
+  background: #fff;
+  color: #b91c1c;
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* 对话头 */
+.tutor-chat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.tutor-chat-head button {
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  color: #6b7280;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tutor-chat-head button:hover:not(:disabled) {
+  border-color: #6366f1;
+  color: #6366f1;
+}
+
+.tutor-chat-head button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 对话区 */
+.tutor-chat {
+  height: clamp(360px, 56vh, 620px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 4px 6px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.tutor-tip {
+  margin: 80px auto 0;
+  color: #9ca3af;
+  font-size: 14px;
+}
+
+.tutor-empty {
+  margin: 44px 0 0;
+  text-align: center;
+}
+
+.tutor-empty p {
+  margin: 0 0 10px;
+  color: #9ca3af;
+  font-size: 13px;
+}
+
+.tutor-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.tutor-chip {
+  border: 1px solid #ddd6fe;
+  background: #f5f3ff;
+  color: #6d28d9;
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.tutor-chip:hover:not(:disabled) {
+  background: #ede9fe;
+}
+
+.tutor-chip:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* 消息 */
+.tutor-msg {
+  display: flex;
+  flex-direction: column;
+  max-width: 82%;
+}
+
+.tutor-msg.user {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.tutor-msg.assistant {
+  align-self: flex-start;
+}
+
+.tutor-bubble {
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 1.65;
+  word-break: break-word;
+}
+
+.tutor-msg.user .tutor-bubble {
+  background: #7c3aed;
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+.tutor-msg.assistant .tutor-bubble {
+  background: #f8fafc;
+  border: 1px solid #eef2f7;
+  color: #1f2937;
+  border-bottom-left-radius: 4px;
+}
+
+.tutor-plain {
+  white-space: pre-wrap;
+}
+
+.tutor-msg-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 5px;
+}
+
+.tutor-msg-actions button {
+  border: none;
+  background: transparent;
+  color: #6b7280;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.tutor-msg-actions button:hover {
+  color: #6366f1;
+}
+
+/* 思考中三点 */
+.tutor-typing span {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 2px;
+  border-radius: 50%;
+  background: #a5b4fc;
+  animation: tutor-bob 1.2s infinite ease-in-out;
+}
+
+.tutor-typing span:nth-of-type(2) { animation-delay: 0.15s; }
+.tutor-typing span:nth-of-type(3) { animation-delay: 0.3s; }
+
+@keyframes tutor-bob {
+  0%, 100% { transform: translateY(0); opacity: 0.6; }
+  50% { transform: translateY(-4px); opacity: 1; }
+}
+
+/* 输入区 */
+.tutor-input-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.tutor-input-row textarea {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 13px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  font-size: 14px;
+  font-family: inherit;
+  line-height: 1.5;
+  resize: none;
+  max-height: 108px;
+  overflow-y: auto;
+}
+
+.tutor-input-row textarea:focus {
+  outline: none;
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+}
+
+.tutor-input-row textarea:disabled {
+  background: #f9fafb;
+  cursor: not-allowed;
+}
+
+.tutor-send {
+  flex: none;
+  padding: 0 24px;
+  border: none;
+  border-radius: 10px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.tutor-send:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.tutor-send:disabled {
+  background: #cbd5e1;
+  cursor: not-allowed;
+}
+
+.tutor-send.stopping {
+  background: #ef4444;
+}
+
+.tutor-send.stopping:hover {
+  background: #dc2626;
+}
+
+/* Markdown 排版 */
+.tutor-md > *:first-child { margin-top: 0; }
+.tutor-md > *:last-child { margin-bottom: 0; }
+.tutor-md p { margin: 7px 0; }
+
+.tutor-md h1,
+.tutor-md h2,
+.tutor-md h3,
+.tutor-md h4 {
+  margin: 12px 0 6px;
+  line-height: 1.35;
+  color: #111827;
+}
+
+.tutor-md h1 { font-size: 19px; }
+.tutor-md h2 { font-size: 17px; }
+.tutor-md h3 { font-size: 16px; }
+.tutor-md h4 { font-size: 15px; }
+
+.tutor-md ul,
+.tutor-md ol {
+  margin: 7px 0;
+  padding-left: 22px;
+}
+
+.tutor-md li { margin: 3px 0; }
+
+.tutor-md strong { color: #111827; }
+
+.tutor-md code {
+  background: rgba(15, 23, 42, 0.07);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.tutor-md pre {
+  margin: 9px 0;
+  padding: 11px 12px;
+  border-radius: 8px;
+  background: #1f2937;
+  color: #f8fafc;
+  overflow-x: auto;
+}
+
+.tutor-md pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}
+
+.tutor-md blockquote {
+  margin: 8px 0;
+  padding: 6px 11px;
+  border-left: 3px solid #a5b4fc;
+  background: rgba(99, 102, 241, 0.05);
+  color: #475569;
+}
+
+.tutor-md table {
+  border-collapse: collapse;
+  margin: 9px 0;
+  font-size: 13px;
+}
+
+.tutor-md th,
+.tutor-md td {
+  border: 1px solid #d1d5db;
+  padding: 5px 9px;
+}
+
+.tutor-md th { background: #f3f4f6; }
+
+.tutor-md a { color: #2563eb; }
+
+.tutor-md .katex { font-size: 1.04em; }

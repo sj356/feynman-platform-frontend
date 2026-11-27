@@ -1,0 +1,15 @@
+# 前端 .dockerignore —— 避免本机依赖、构建产物、Electron 文件进入镜像
+node_modules
+dist
+dist-ssr
+.git
+.gitignore
+.oxlintrc.json
+.vscode
+.idea
+*.local
+*.log
+
+# Electron 桌面端开发文件（生产镜像只托管 Web 静态资源，不需要）
+electron.js
+electron-start.cjs

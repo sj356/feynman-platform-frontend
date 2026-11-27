@@ -1,0 +1,431 @@
+/* src/components/Layout.css */
+.app-shell {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 64px;
+  padding: 0 clamp(12px, 2vw, 32px);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: #ffffff;
+  box-shadow: 0 1px 6px rgba(15, 23, 42, 0.06);
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.app-brand {
+  flex: none;
+  color: #7c3aed;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.app-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+
+.app-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.app-nav.has-left {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 100%);
+}
+
+.app-nav.has-right {
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 12px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 12px), transparent 100%);
+}
+
+.app-nav.has-left.has-right {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
+}
+
+.app-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.app-nav-link {
+  flex: none;
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: #6b7280;
+  font-size: 14px;
+  text-decoration: none;
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.app-nav-link:hover {
+  color: #6d28d9;
+  background: #faf8ff;
+}
+
+.app-nav-link.active {
+  color: #6d28d9;
+  background: #f5f3ff;
+  font-weight: 600;
+}
+
+.app-theme-toggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  margin-left: 5px;
+  padding: 0 10px;
+  border: 1px solid #e9e1ff;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fcfbff, #f5f3ff);
+  color: #6d28d9;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.15s;
+}
+
+.app-theme-toggle:hover {
+  border-color: #c4b5fd;
+  background: #f0ebff;
+  transform: translateY(-1px);
+}
+
+.app-theme-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  transition: transform 0.25s ease;
+}
+
+.app-theme-icon.is-light:hover {
+  transform: rotate(-14deg);
+}
+
+.app-theme-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.app-theme-label {
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.app-profile-trigger {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 180px;
+  height: 32px;
+  margin-left: 3px;
+  padding: 0 9px 0 4px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: #64748b;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+}
+
+.app-profile-trigger:hover {
+  border-color: #e9e1ff;
+  background: #faf8ff;
+  color: #6d28d9;
+}
+
+.app-profile-trigger.active {
+  border-color: #e9e1ff;
+  background: #f5f3ff;
+  color: #6d28d9;
+}
+
+.app-profile-trigger:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.app-profile-trigger:disabled:hover {
+  border-color: transparent;
+  background: transparent;
+  color: #64748b;
+}
+
+.app-profile-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #7c3aed, #a78bfa);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.app-profile-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-logout {
+  flex: none;
+  height: 32px;
+  margin-left: 2px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 6px;
+  background: #ef4444;
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.app-logout:hover {
+  background: #dc2626;
+}
+
+.app-auth-link {
+  flex: none;
+  padding: 6px 18px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.app-auth-link.primary {
+  background: #7c3aed;
+  color: #fff;
+}
+
+.app-auth-link.primary:hover {
+  background: #6d28d9;
+}
+
+.app-auth-link.ghost {
+  border: 1px solid #7c3aed;
+  color: #7c3aed;
+}
+
+.app-auth-link.ghost:hover {
+  background: #faf8ff;
+}
+
+.app-main {
+  padding: clamp(12px, 2vw, 24px);
+}
+
+/* 全站夜间模式：只对页面内容层做色阶反转，避免 filter 建立的高层叠上下文盖住
+   导航、弹窗等 fixed 弹出层。3D 地球与知识宇宙本身是深色场景，不叠加滤镜。 */
+html[data-theme='dark'] .app-main:not(.app-main--native-dark) > .app-theme-surface {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+html[data-theme='dark'] .app-main:not(.app-main--native-dark) > .app-theme-surface img,
+html[data-theme='dark'] .app-main:not(.app-main--native-dark) > .app-theme-surface video {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+html[data-theme='dark'] .app-header {
+  background: #0c111a;
+  box-shadow: 0 1px 0 rgba(148, 163, 184, 0.16), 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+html[data-theme='dark'] .app-brand {
+  color: #a78bfa;
+}
+
+html[data-theme='dark'] .app-nav-link {
+  color: #aeb9c8;
+}
+
+html[data-theme='dark'] .app-nav-link:hover {
+  color: #ddd6fe;
+  background: #1a2231;
+}
+
+html[data-theme='dark'] .app-nav-link.active {
+  color: #ddd6fe;
+  background: #211a35;
+}
+
+html[data-theme='dark'] .app-theme-toggle {
+  border-color: #30394a;
+  background: linear-gradient(135deg, #171e2b, #1d2535);
+  color: #c4b5fd;
+}
+
+html[data-theme='dark'] .app-theme-toggle:hover {
+  border-color: #4f46e5;
+  background: #232b3d;
+}
+
+html[data-theme='dark'] .app-profile-trigger {
+  color: #9fb0c4;
+}
+
+html[data-theme='dark'] .app-profile-trigger:hover {
+  border-color: #4f46e5;
+  background: #232b3d;
+  color: #ddd6fe;
+}
+
+html[data-theme='dark'] .app-profile-trigger.active {
+  border-color: #4f46e5;
+  background: #232b3d;
+  color: #ddd6fe;
+}
+
+html[data-theme='dark'] .app-auth-link.ghost {
+  border-color: #8b5cf6;
+  color: #c4b5fd;
+}
+
+html[data-theme='dark'] .app-auth-link.ghost:hover {
+  background: #1a2231;
+}
+
+/* 弹层在 Portal 中，不会跟随主内容滤镜，单独做暗色适配 */
+html[data-theme='dark'] .note-modal {
+  border-color: #2b3445;
+  background: #161d29;
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme='dark'] .note-modal h3 {
+  color: #f1f5f9;
+}
+
+html[data-theme='dark'] .note-modal > p {
+  color: #9aa8ba;
+}
+
+html[data-theme='dark'] .note-modal label {
+  color: #cbd5e1;
+}
+
+html[data-theme='dark'] .note-modal input {
+  border-color: #303a4b;
+  background: #101722;
+  color: #eef2f7;
+}
+
+html[data-theme='dark'] .note-modal-ghost {
+  border-color: #303a4b;
+  background: #1a2230;
+  color: #cbd5e1;
+}
+
+@media (max-width: 900px) {
+  .app-theme-label {
+    display: none;
+  }
+
+  .app-theme-toggle {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 8px;
+  }
+
+  .app-nav {
+    gap: 2px;
+  }
+
+  .app-nav-link {
+    padding: 5px 6px;
+    font-size: 13px;
+  }
+
+  .app-profile-email {
+    font-size: 12px;
+  }
+
+  .app-profile-trigger {
+    max-width: 150px;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    height: 58px;
+    gap: 10px;
+  }
+
+  .app-brand {
+    font-size: 18px;
+  }
+
+  .app-logout {
+    padding: 0 12px;
+  }
+
+  .app-profile-email {
+    display: none;
+  }
+
+  .app-profile-trigger {
+    width: 32px;
+    justify-content: center;
+    padding: 0;
+    border-radius: 8px;
+  }
+
+  .app-auth-link {
+    padding: 6px 12px;
+  }
+}
+
+@media print {
+  html[data-theme='dark'] body,
+  html[data-theme='dark'] {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+
+  html[data-theme='dark'] .app-theme-surface {
+    filter: none !important;
+  }
+
+  html[data-theme='dark'] .app-theme-surface img,
+  html[data-theme='dark'] .app-theme-surface video {
+    filter: none !important;
+  }
+
+  .app-header {
+    display: none;
+  }
+
+  .app-main {
+    padding: 0;
+  }
+}

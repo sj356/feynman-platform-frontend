@@ -13,6 +13,41 @@
   margin: 0 0 8px;
 }
 
+/* 标题行：返回按钮 + 标题 */
+.universe-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 8px;
+  /* 窄屏时搜索框换行到下一行，仍靠右 */
+  flex-wrap: wrap;
+}
+
+.universe-header .universe-title {
+  margin: 0;
+}
+
+.universe-back-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.universe-back-btn:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
 .universe-subtitle {
   font-size: 14px;
   color: #64748b;
@@ -25,7 +60,74 @@
   height: 78vh;
   border-radius: 12px;
   overflow: hidden;
-  background: #0b1120;
+  /* 纯黑深空底，与场景背景一致，避免露出上方的浅色留边 */
+  background: #000000;
+  box-shadow: 0 18px 48px rgba(2, 6, 23, 0.45);
+}
+
+/* 画布舞台：承载工具按钮与状态图例的悬浮层 */
+.universe-stage {
+  position: relative;
+}
+
+.universe-tools {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 8px;
+  z-index: 5;
+}
+
+.universe-tool-btn {
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  background: rgba(2, 6, 23, 0.6);
+  color: #e2e8f0;
+  font-size: 12px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+
+.universe-tool-btn:hover {
+  border-color: #fbbf24;
+  color: #fbbf24;
+}
+
+.universe-tool-btn--active {
+  border-color: #fbbf24;
+  color: #fbbf24;
+}
+
+.universe-legend {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(2, 6, 23, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.universe-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #cbd5e1;
+  font-size: 12px;
+}
+
+.universe-legend-item i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: 0 0 6px currentColor;
 }
 
 .universe-hint {
@@ -41,33 +143,36 @@
 
 /* 星球名称标签 */
 .universe-label {
-  color: #e2e8f0;
-  font-size: 12px;
+  color: #e6efff;
+  font-size: 11px;
   line-height: 1.3;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: rgba(15, 23, 42, 0.72);
-  border: 1px solid rgba(148, 163, 184, 0.35);
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: rgba(6, 11, 24, 0.72);
+  border: 1px solid rgba(140, 190, 255, 0.24);
   white-space: nowrap;
-  max-width: 150px;
+  max-width: 118px;
   overflow: hidden;
   text-overflow: ellipsis;
   pointer-events: none;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 0 8px rgba(120, 180, 255, 0.5);
+  box-shadow: 0 0 10px rgba(60, 120, 220, 0.15);
 }
 
 .universe-label--active {
   color: #ffffff;
-  border-color: #fbbf24;
-  background: rgba(30, 41, 59, 0.9);
+  border-color: rgba(251, 191, 36, 0.85);
+  background: rgba(16, 24, 44, 0.92);
   font-weight: 600;
+  text-shadow: 0 0 10px rgba(251, 191, 36, 0.75);
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.35);
 }
 
-/* 选中节点信息浮层 */
+/* 选中节点信息浮层：位于舞台内、工具按钮行下方，不遮挡按钮 */
 .universe-overlay {
   position: absolute;
-  right: 16px;
-  top: 76px;
+  right: 12px;
+  top: 56px;
   width: 280px;
   z-index: 20;
   padding: 14px 16px;
@@ -119,4 +224,132 @@
 
 .universe-overlay-btn:hover {
   background: #1d4ed8;
+}
+
+/* 知识点搜索：右侧输入框 + 下拉建议，选中后相机飞到对应星球 */
+.universe-search {
+  position: relative;
+  flex: 0 1 260px;
+  min-width: 150px;
+  margin-left: auto;
+}
+
+.universe-search-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: #0f172a;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.universe-search-input::placeholder {
+  color: #94a3b8;
+}
+
+.universe-search-input:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+}
+
+.universe-search-list {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 100%;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: rgba(15, 23, 42, 0.96);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 10px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(6px);
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.universe-search-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #e2e8f0;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.universe-search-item:hover {
+  background: rgba(59, 130, 246, 0.22);
+}
+
+.universe-search-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
+}
+
+.universe-search-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.universe-search-empty {
+  padding: 8px 9px;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+/* 夜间模式下本页作为原生深色场景，不参与全站反色，单独提升标题与控件的对比度 */
+html[data-theme='dark'] .universe-title {
+  color: #f8fafc;
+}
+
+html[data-theme='dark'] .universe-subtitle,
+html[data-theme='dark'] .universe-hint:not(.universe-error) {
+  color: #9fb0c4;
+}
+
+html[data-theme='dark'] .universe-error {
+  color: #fca5a5;
+}
+
+html[data-theme='dark'] .universe-back-btn {
+  border-color: #334155;
+  background: #151c28;
+  color: #cbd5e1;
+}
+
+html[data-theme='dark'] .universe-back-btn:hover {
+  border-color: #475569;
+  background: #1d2635;
+  color: #f1f5f9;
+}
+
+html[data-theme='dark'] .universe-search-input {
+  border-color: #334155;
+  background: #151c28;
+  color: #e2e8f0;
+}
+
+html[data-theme='dark'] .universe-search-input::placeholder {
+  color: #7b8ba2;
+}
+
+html[data-theme='dark'] .universe-search-input:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.18);
 }

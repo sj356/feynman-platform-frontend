@@ -34,6 +34,14 @@ export function AuthProvider({ children }) {
   // 登录：把 token 存入全局状态（useEffect 会自动写入 localStorage）
   const login = (newToken) => setToken(newToken);
 
+  // 主动刷新用户资料（个人资料保存后调用，让导航栏立即更新）
+  const refreshUser = async () => {
+    if (!token) return null;
+    const res = await apiClient.get('/users/info');
+    setUser(res.data);
+    return res.data;
+  };
+
   // 退出登录：清空 token 和用户信息
   const logout = () => {
     setToken(null);
@@ -41,7 +49,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ token, user, login, logout }}>
+    <AuthContext.Provider value={{ token, user, login, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

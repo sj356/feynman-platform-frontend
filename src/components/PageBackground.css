@@ -1,0 +1,27 @@
+/* src/components/PageBackground.css —— 自定义整站背景层 */
+.app-bg-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.app-bg-image {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+/* 遮罩保证文字可读：浅色用浅遮罩，深色用深遮罩 */
+.app-bg-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(247, 248, 252, var(--bg-dim, 0.35));
+}
+
+html[data-theme='dark'] .app-bg-overlay {
+  background: rgba(8, 12, 20, var(--bg-dim, 0.35));
+}

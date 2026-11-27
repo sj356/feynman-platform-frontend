@@ -4,13 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import apiClient from '../api/axios';
 import { useReactMediaRecorder } from 'react-media-recorder';
 
-// 题型中文文案
-const TYPE_LABEL = {
-  'single-choice': '单项选择',
-  'multiple-choice': '多项选择',
-  'true-false': '判断对错',
-  'short-answer': '简答题',
-};
+// 题型文案统一由接口返回的 type 决定，这里不再维护映射表
 
 // 判断题答案归一化：兼容 true/"true"/"对"/"正确" 等写法
 function normalizeBool(v) {
@@ -171,7 +165,8 @@ function QuizPage() {
         isCorrect: correct,
         explanation: question.explanation,
       });
-      correct ? markMastered() : markNeedsReview();
+      if (correct) markMastered();
+      else markNeedsReview();
       return;
     }
 
@@ -197,7 +192,8 @@ function QuizPage() {
         isCorrect: correct,
         explanation: question.explanation,
       });
-      correct ? markMastered() : markNeedsReview();
+      if (correct) markMastered();
+      else markNeedsReview();
       return;
     }
 
@@ -217,7 +213,8 @@ function QuizPage() {
         isCorrect: correct,
         explanation: question.explanation,
       });
-      correct ? markMastered() : markNeedsReview();
+      if (correct) markMastered();
+      else markNeedsReview();
       return;
     }
 
@@ -247,7 +244,8 @@ function QuizPage() {
         isCorrect: res.data.isCorrect,
         explanation: res.data.explanation,
       });
-      res.data.isCorrect ? markMastered() : markNeedsReview();
+      if (res.data.isCorrect) markMastered();
+      else markNeedsReview();
     } catch (err) {
       console.error('AI 评分失败', err);
       setError('AI 评分失败：' + (err.response?.data?.msg || err.message));

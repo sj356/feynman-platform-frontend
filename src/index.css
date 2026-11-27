@@ -3,20 +3,65 @@
   box-sizing: border-box;
 }
 
-html,
+/* 字体 / 字号偏好：由 AppearanceProvider 在运行时写入这两个变量，
+   默认值与下方 body 原有取值保持一致，未设置时不产生任何视觉变化。 */
+:root {
+  --app-font: system-ui, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Roboto, sans-serif;
+  --app-zoom: 1;
+}
+
+html {
+  margin: 0;
+  padding: 0;
+  /* 全站整体缩放：只缩放渲染尺寸，不改动任何布局代码 */
+  zoom: var(--app-zoom);
+}
+
 body {
   margin: 0;
   padding: 0;
 }
 
 body {
-  font-family: system-ui, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Roboto, sans-serif;
+  font-family: var(--app-font);
   background: #f4f6fb;
   color: #1f2937;
   font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+html[data-theme='dark'] {
+  background: #0b111a;
+  color-scheme: dark;
+  scrollbar-color: #334155 #0b111a;
+  scrollbar-width: thin;
+}
+
+html[data-theme='dark']::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+html[data-theme='dark']::-webkit-scrollbar-track {
+  background: #0b111a;
+}
+
+html[data-theme='dark']::-webkit-scrollbar-thumb {
+  border: 2px solid #0b111a;
+  border-radius: 8px;
+  background: #334155;
+}
+
+html[data-theme='dark'] body {
+  background: #0b111a;
+  color: #dbe3ee;
+}
+
+html[data-theme='dark'] ::selection {
+  background: #5b21b6;
+  color: #f8fafc;
 }
 
 #root {
